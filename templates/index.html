@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VulnScan Pro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #030a0f;
+  --bg2: #060f18;
+  --panel: #08151f;
+  --border: #0d4a6e;
+  --accent: #00d4ff;
+  --accent2: #00ff88;
+  --accent3: #ff6b35;
+  --warn: #ffaa00;
+  --danger: #ff3355;
+  --text: #c8e8f0;
+  --text-dim: #4a7a8a;
+  --glow: 0 0 20px rgba(0, 212, 255, 0.3);
+  --glow2: 0 0 20px rgba(0, 255, 136, 0.3);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Share Tech Mono', monospace;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Scanline effect */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.05) 2px,
+    rgba(0,0,0,0.05) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Grid background */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-image: 
+    linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* HEADER */
+header {
+  position: relative;
+  z-index: 10;
+  padding: 20px 30px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, rgba(0,212,255,0.05) 0%, transparent 100%);
+}
+
+.logo {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  letter-spacing: 4px;
+}
+
+.logo span { color: var(--accent2); }
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+}
+
+#clock {
+  color: var(--accent2);
+  font-size: 0.9rem;
+}
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent2);
+  box-shadow: 0 0 8px var(--accent2);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* MAIN LAYOUT */
+.layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  height: calc(100vh - 73px);
+  position: relative;
+  z-index: 10;
+}
+
+/* SIDEBAR */
+.sidebar {
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  background: var(--bg2);
+}
+
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-track { background: var(--bg); }
+.sidebar::-webkit-scrollbar-thumb { background: var(--border); }
+
+.section {
+  padding: 20px;
+  border-bottom: 1px solid rgba(13,74,110,0.4);
+}
+
+.section-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title::before {
+  content: '';
+  width: 3px; height: 12px;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+}
+
+/* TARGET INPUT */
+.target-input-group {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.target-label {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+  display: block;
+  letter-spacing: 1px;
+}
+
+.target-input {
+  width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--accent2);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 1rem;
+  padding: 10px 14px;
+  outline: none;
+  transition: all 0.2s;
+  letter-spacing: 1px;
+}
+
+.target-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 15px rgba(0,212,255,0.2);
+  background: #0a1f2e;
+}
+
+.target-input::placeholder { color: var(--text-dim); font-size: 0.85rem; }
+
+/* INTENSITY SELECTOR */
+.intensity-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.intensity-btn {
+  padding: 8px 4px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 0.7rem;
+  cursor: pointer;
+  text-align: center;
+  letter-spacing: 1px;
+  transition: all 0.2s;
+}
+
+.intensity-btn.active-stealth { border-color: var(--accent2); color: var(--accent2); background: rgba(0,255,136,0.08); box-shadow: 0 0 10px rgba(0,255,136,0.2); }
+.intensity-btn.active-normal { border-color: var(--accent); color: var(--accent); background: rgba(0,212,255,0.08); box-shadow: 0 0 10px rgba(0,212,255,0.2); }
+.intensity-btn.active-aggressive { border-color: var(--danger); color: var(--danger); background: rgba(255,51,85,0.08); box-shadow: 0 0 10px rgba(255,51,85,0.2); }
+.intensity-btn:hover { border-color: var(--text-dim); color: var(--text); }
+
+/* TOOLS GRID */
+.tools-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.tool-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.tool-toggle:hover { border-color: var(--accent); }
+
+.tool-toggle.active {
+  border-color: var(--accent);
+  background: rgba(0,212,255,0.08);
+}
+
+.tool-check {
+  width: 14px; height: 14px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.6rem;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.tool-toggle.active .tool-check {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+.tool-name {
+  font-size: 0.72rem;
+  letter-spacing: 0.5px;
+}
+
+.tool-badge {
+  font-size: 0.55rem;
+  padding: 1px 4px;
+  border: 1px solid;
+  letter-spacing: 0.5px;
+  margin-left: auto;
+}
+
+.tool-badge.web { border-color: var(--accent2); color: var(--accent2); }
+.tool-badge.net { border-color: var(--accent); color: var(--accent); }
+.tool-badge.smb { border-color: var(--warn); color: var(--warn); }
+.tool-badge.osint { border-color: var(--accent3); color: var(--accent3); }
+
+/* SCAN BUTTON */
+.scan-btn {
+  width: 100%;
+  padding: 14px;
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-family: 'Orbitron', monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 4px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+  text-transform: uppercase;
+}
+
+.scan-btn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(0,212,255,0.15), transparent);
+  transition: left 0.5s;
+}
+
+.scan-btn:hover::before { left: 100%; }
+
+.scan-btn:hover {
+  background: rgba(0,212,255,0.1);
+  box-shadow: var(--glow), inset 0 0 20px rgba(0,212,255,0.05);
+}
+
+.scan-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.scan-btn.running {
+  border-color: var(--accent3);
+  color: var(--accent3);
+  animation: scanPulse 1.5s infinite;
+}
+
+@keyframes scanPulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(255,107,53,0.3); }
+  50% { box-shadow: 0 0 25px rgba(255,107,53,0.6); }
+}
+
+/* SCAN HISTORY */
+.scan-history-item {
+  padding: 10px;
+  border: 1px solid var(--border);
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--panel);
+}
+
+.scan-history-item:hover { border-color: var(--accent); }
+.scan-history-item.active { border-color: var(--accent); background: rgba(0,212,255,0.05); }
+
+.scan-history-target {
+  color: var(--accent2);
+  font-size: 0.85rem;
+  margin-bottom: 3px;
+}
+
+.scan-history-meta {
+  color: var(--text-dim);
+  font-size: 0.65rem;
+  display: flex;
+  gap: 10px;
+}
+
+.scan-status-badge {
+  font-size: 0.6rem;
+  padding: 1px 6px;
+  border: 1px solid;
+  letter-spacing: 1px;
+}
+
+.scan-status-badge.running { border-color: var(--accent3); color: var(--accent3); animation: scanPulse 1.5s infinite; }
+.scan-status-badge.completed { border-color: var(--accent2); color: var(--accent2); }
+.scan-status-badge.initializing { border-color: var(--warn); color: var(--warn); }
+
+/* MAIN PANEL */
+.main-panel {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* TABS */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg2);
+  overflow-x: auto;
+}
+
+.tab {
+  padding: 12px 20px;
+  font-size: 0.72rem;
+  letter-spacing: 2px;
+  color: var(--text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* CONTENT AREA */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--bg);
+}
+
+.content::-webkit-scrollbar { width: 4px; }
+.content::-webkit-scrollbar-track { background: var(--bg); }
+.content::-webkit-scrollbar-thumb { background: var(--border); }
+
+/* WELCOME STATE */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  gap: 20px;
+}
+
+.welcome-ascii {
+  color: var(--border);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  white-space: pre;
+}
+
+.welcome-title {
+  font-family: 'Orbitron', monospace;
+  font-size: 1.1rem;
+  color: var(--accent);
+  letter-spacing: 4px;
+}
+
+.welcome-sub {
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  max-width: 400px;
+  line-height: 1.6;
+}
+
+/* TOOL STATUS CARDS */
+.tools-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.tool-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.tool-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--border);
+  transition: background 0.3s;
+}
+
+.tool-card.running::before { background: var(--accent3); box-shadow: 0 0 8px var(--accent3); }
+.tool-card.done::before { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+.tool-card.error::before, .tool-card.not_found::before { background: var(--danger); }
+.tool-card.pending::before { background: var(--text-dim); }
+.tool-card.skipped::before { background: var(--warn); }
+
+.tool-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.tool-card-name {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  color: var(--text);
+}
+
+.tool-card-status {
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+}
+
+.tool-card-status.running { color: var(--accent3); }
+.tool-card-status.done { color: var(--accent2); }
+.tool-card-status.pending { color: var(--text-dim); }
+.tool-card-status.error, .tool-card-status.not_found { color: var(--danger); }
+.tool-card-status.skipped { color: var(--warn); }
+.tool-card-status.timeout { color: var(--warn); }
+
+.tool-card-output {
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  max-height: 80px;
+  overflow: hidden;
+  line-height: 1.5;
+  position: relative;
+}
+
+.tool-card-output::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 30px;
+  background: linear-gradient(transparent, var(--panel));
+}
+
+.progress-bar {
+  height: 2px;
+  background: var(--border);
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  width: 0%;
+  transition: width 0.5s;
+}
+
+.tool-card.running .progress-bar-fill {
+  animation: progressAnim 2s infinite;
+  width: 100%;
+}
+
+@keyframes progressAnim {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+/* TERMINAL OUTPUT */
+.terminal {
+  background: #020c10;
+  border: 1px solid var(--border);
+  padding: 16px;
+  font-size: 0.75rem;
+  line-height: 1.6;
+  overflow-y: auto;
+  max-height: 400px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.terminal::-webkit-scrollbar { width: 4px; }
+.terminal::-webkit-scrollbar-thumb { background: var(--border); }
+
+.terminal .t-prompt { color: var(--accent2); }
+.terminal .t-cmd { color: var(--accent); }
+.terminal .t-output { color: var(--text); }
+.terminal .t-error { color: var(--danger); }
+.terminal .t-info { color: var(--text-dim); }
+.terminal .t-open { color: var(--accent2); font-weight: bold; }
+.terminal .t-vuln { color: var(--danger); font-weight: bold; }
+
+/* PORTS TABLE */
+.ports-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  margin-top: 10px;
+}
+
+.ports-table th {
+  text-align: left;
+  padding: 8px 12px;
+  background: var(--panel);
+  color: var(--text-dim);
+  font-size: 0.65rem;
+  letter-spacing: 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ports-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(13,74,110,0.3);
+  vertical-align: middle;
+}
+
+.port-num { color: var(--accent); font-weight: bold; }
+.service-name { color: var(--accent2); }
+.version-info { color: var(--text-dim); font-size: 0.7rem; }
+
+/* SECTION HEADING */
+.result-heading {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  color: var(--accent);
+  margin: 20px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.result-heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+
+/* NOTIFICATION */
+.notification {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  padding: 12px 20px;
+  font-size: 0.8rem;
+  color: var(--accent);
+  box-shadow: var(--glow);
+  z-index: 1000;
+  animation: slideIn 0.3s ease;
+  max-width: 300px;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* TOOL CHECK SECTION */
+.tool-availability {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+
+.tool-avail-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font-size: 0.7rem;
+}
+
+.avail-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.avail-dot.installed { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+.avail-dot.missing { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+/* RESPONSIVE TWEAKS */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { max-height: 50vh; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">VULN<span>SCAN</span> PRO</div>
+  <div class="header-right">
+    <div class="status-dot"></div>
+    <span>SISTEMA ACTIVO</span>
+    <span id="clock">00:00:00</span>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <!-- TARGET -->
+    <div class="section">
+      <div class="section-title">Objetivo</div>
+      <div class="target-input-group">
+        <span class="target-label">IP / HOSTNAME</span>
+        <input type="text" id="targetInput" class="target-input" placeholder="192.168.1.100" spellcheck="false">
+      </div>
+      
+      <div class="section-title" style="margin-top:16px;">Intensidad</div>
+      <div class="intensity-group">
+        <button class="intensity-btn" data-intensity="stealth" onclick="setIntensity('stealth')">STEALTH</button>
+        <button class="intensity-btn active-normal" data-intensity="normal" onclick="setIntensity('normal')">NORMAL</button>
+        <button class="intensity-btn" data-intensity="aggressive" onclick="setIntensity('aggressive')">AGRESIVO</button>
+      </div>
+      
+      <div style="font-size:0.65rem; color:var(--text-dim); margin-bottom:12px; line-height:1.5;" id="intensityDesc">
+        T3: Velocidad normal. Detecta servicios y versiones.
+      </div>
+    </div>
+
+    <!-- TOOLS -->
+    <div class="section">
+      <div class="section-title">Herramientas</div>
+      <div class="tools-grid">
+        <div class="tool-toggle active" data-tool="nmap" onclick="toggleTool(this)">
+          <div class="tool-check">✓</div>
+          <span class="tool-name">nmap</span>
+          <span class="tool-badge net">NET</span>
+        </div>
+        <div class="tool-toggle active" data-tool="nikto" onclick="toggleTool(this)">
+          <div class="tool-check">✓</div>
+          <span class="tool-name">nikto</span>
+          <span class="tool-badge web">WEB</span>
+        </div>
+        <div class="tool-toggle active" data-tool="gobuster" onclick="toggleTool(this)">
+          <div class="tool-check">✓</div>
+          <span class="tool-name">gobuster</span>
+          <span class="tool-badge web">WEB</span>
+        </div>
+        <div class="tool-toggle active" data-tool="whatweb" onclick="toggleTool(this)">
+          <div class="tool-check">✓</div>
+          <span class="tool-name">whatweb</span>
+          <span class="tool-badge web">WEB</span>
+        </div>
+        <div class="tool-toggle" data-tool="smbclient" onclick="toggleTool(this)">
+          <div class="tool-check"></div>
+          <span class="tool-name">smbclient</span>
+          <span class="tool-badge smb">SMB</span>
+        </div>
+        <div class="tool-toggle" data-tool="enum4linux" onclick="toggleTool(this)">
+          <div class="tool-check"></div>
+          <span class="tool-name">enum4linux</span>
+          <span class="tool-badge smb">SMB</span>
+        </div>
+        <div class="tool-toggle" data-tool="dnsenum" onclick="toggleTool(this)">
+          <div class="tool-check"></div>
+          <span class="tool-name">dnsenum</span>
+          <span class="tool-badge net">NET</span>
+        </div>
+        <div class="tool-toggle" data-tool="theharvester" onclick="toggleTool(this)">
+          <div class="tool-check"></div>
+          <span class="tool-name">harvester</span>
+          <span class="tool-badge osint">OSINT</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- LAUNCH -->
+    <div class="section">
+      <button class="scan-btn" id="scanBtn" onclick="startScan()">
+        ▶ INICIAR ESCANEO
+      </button>
+      <div style="text-align:center; font-size:0.6rem; color:var(--text-dim); margin-top:8px; line-height:1.5;">
+        Solo usar en entornos controlados.<br>VulnHub · CTF · Labs
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="section">
+      <div class="section-title">Historial</div>
+      <div id="scanHistory">
+        <div style="color:var(--text-dim); font-size:0.72rem;">Sin escaneos aún.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN PANEL -->
+  <div class="main-panel">
+    <div class="tabs">
+      <div class="tab active" onclick="showTab('overview')" id="tab-overview">RESUMEN</div>
+      <div class="tab" onclick="showTab('nmap')" id="tab-nmap">NMAP</div>
+      <div class="tab" onclick="showTab('web')" id="tab-web">WEB</div>
+      <div class="tab" onclick="showTab('network')" id="tab-network">RED</div>
+      <div class="tab" onclick="showTab('tools')" id="tab-tools">HERRAMIENTAS</div>
+    </div>
+
+    <div class="content" id="mainContent">
+      <div class="welcome">
+        <pre class="welcome-ascii">
+ ██╗   ██╗██╗   ██╗██╗     ███╗   ██╗
+ ██║   ██║██║   ██║██║     ████╗  ██║
+ ██║   ██║██║   ██║██║     ██╔██╗ ██║
+ ╚██╗ ██╔╝██║   ██║██║     ██║╚██╗██║
+  ╚████╔╝ ╚██████╔╝███████╗██║ ╚████║
+   ╚═══╝   ╚═════╝ ╚══════╝╚═╝  ╚═══╝</pre>
+        <div class="welcome-title">SCANNER PRO</div>
+        <div class="welcome-sub">
+          Ingresa la IP del objetivo en el panel izquierdo, selecciona las herramientas y lanza el escaneo.
+          <br><br>
+          Diseñado para máquinas VulnHub, CTF y entornos de laboratorio controlado.
+        </div>
+        <button onclick="checkTools()" style="padding:10px 24px; background:transparent; border:1px solid var(--text-dim); color:var(--text-dim); font-family:'Share Tech Mono',monospace; cursor:pointer; font-size:0.75rem; letter-spacing:2px;">
+          VERIFICAR HERRAMIENTAS
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentScanId = null;
+let pollInterval = null;
+let selectedIntensity = 'normal';
+let currentTab = 'overview';
+let currentScanData = null;
+
+const intensityDescs = {
+  stealth: 'T2: Más lento, menos detectable. Básico.',
+  normal: 'T3: Velocidad normal. Detecta servicios y versiones.',
+  aggressive: 'T4 -A: Rápido y ruidoso. OS, scripts, traceroute.'
+};
+
+// Clock
+setInterval(() => {
+  document.getElementById('clock').textContent = new Date().toLocaleTimeString('es', {hour12:false});
+}, 1000);
+document.getElementById('clock').textContent = new Date().toLocaleTimeString('es', {hour12:false});
+
+function setIntensity(level) {
+  selectedIntensity = level;
+  document.querySelectorAll('.intensity-btn').forEach(b => {
+    b.className = 'intensity-btn';
+    if (b.dataset.intensity === level) b.classList.add(`active-${level}`);
+  });
+  document.getElementById('intensityDesc').textContent = intensityDescs[level];
+}
+
+function toggleTool(el) {
+  el.classList.toggle('active');
+  const check = el.querySelector('.tool-check');
+  check.textContent = el.classList.contains('active') ? '✓' : '';
+}
+
+function getSelectedTools() {
+  return Array.from(document.querySelectorAll('.tool-toggle.active')).map(el => el.dataset.tool);
+}
+
+async function startScan() {
+  const target = document.getElementById('targetInput').value.trim();
+  const tools = getSelectedTools();
+  
+  if (!target) { showNotification('Ingresa un target primero', 'error'); return; }
+  if (tools.length === 0) { showNotification('Selecciona al menos una herramienta', 'error'); return; }
+  
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = true;
+  btn.textContent = '⟳ ESCANEANDO...';
+  btn.classList.add('running');
+  
+  try {
+    const res = await fetch('/api/scan', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({target, tools, intensity: selectedIntensity})
+    });
+    const data = await res.json();
+    
+    if (data.error) {
+      showNotification(data.error, 'error');
+      resetBtn();
+      return;
+    }
+    
+    currentScanId = data.scan_id;
+    showNotification(`Escaneo iniciado: ${target}`);
+    showTab('overview');
+    startPolling();
+    updateHistory();
+    
+  } catch(e) {
+    showNotification('Error conectando al servidor', 'error');
+    resetBtn();
+  }
+}
+
+function resetBtn() {
+  const btn = document.getElementById('scanBtn');
+  btn.disabled = false;
+  btn.textContent = '▶ INICIAR ESCANEO';
+  btn.classList.remove('running');
+}
+
+function startPolling() {
+  if (pollInterval) clearInterval(pollInterval);
+  pollInterval = setInterval(async () => {
+    if (!currentScanId) return;
+    const data = await fetchScanData(currentScanId);
+    if (data) {
+      currentScanData = data;
+      renderCurrentTab();
+      updateHistory();
+      
+      if (data.status === 'completed') {
+        clearInterval(pollInterval);
+        resetBtn();
+        showNotification(`✓ Escaneo completado: ${data.target}`);
+      }
+    }
+  }, 2000);
+}
+
+async function fetchScanData(scanId) {
+  try {
+    const res = await fetch(`/api/status/${scanId}`);
+    return await res.json();
+  } catch(e) { return null; }
+}
+
+function showTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(`tab-${tab}`)?.classList.add('active');
+  renderCurrentTab();
+}
+
+function renderCurrentTab() {
+  const content = document.getElementById('mainContent');
+  if (!currentScanData) return;
+  
+  switch(currentTab) {
+    case 'overview': renderOverview(content); break;
+    case 'nmap': renderToolOutput(content, 'nmap'); break;
+    case 'web': renderWebTab(content); break;
+    case 'network': renderNetworkTab(content); break;
+    case 'tools': renderToolsTab(content); break;
+  }
+}
+
+function renderOverview(content) {
+  const d = currentScanData;
+  const toolsList = Object.entries(d.tools || {});
+  const done = toolsList.filter(([,v]) => v.status === 'done').length;
+  const total = toolsList.length;
+  const pct = total > 0 ? Math.round((done/total)*100) : 0;
+  
+  const ports = d.results?.open_ports || [];
+  
+  content.innerHTML = `
+    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px;">
+      <div style="background:var(--panel);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:0.6rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:6px;">OBJETIVO</div>
+        <div style="color:var(--accent);font-size:1rem;">${d.target}</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:0.6rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:6px;">ESTADO</div>
+        <div style="color:${d.status==='completed'?'var(--accent2)':'var(--accent3)'};font-size:0.9rem;">
+          ${d.status === 'completed' ? '✓ COMPLETADO' : '⟳ EN PROGRESO'}
+        </div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:0.6rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:6px;">PROGRESO</div>
+        <div style="color:var(--text);font-size:0.9rem;">${done}/${total} herramientas</div>
+        <div class="progress-bar" style="margin-top:6px;"><div class="progress-bar-fill" style="width:${pct}%;animation:none;background:var(--accent2);"></div></div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);padding:14px;">
+        <div style="font-size:0.6rem;color:var(--text-dim);letter-spacing:2px;margin-bottom:6px;">PUERTOS ABIERTOS</div>
+        <div style="color:${ports.length>0?'var(--accent3)':'var(--text-dim)'};font-size:1rem;">${ports.length}</div>
+      </div>
+    </div>
+    
+    ${ports.length > 0 ? `
+    <div class="result-heading">PUERTOS ABIERTOS</div>
+    <table class="ports-table">
+      <thead><tr><th>PUERTO</th><th>PROTOCOLO</th><th>SERVICIO</th><th>VERSIÓN</th></tr></thead>
+      <tbody>
+        ${ports.map(p => `
+          <tr>
+            <td class="port-num">${p.port}</td>
+            <td>${p.protocol.toUpperCase()}</td>
+            <td class="service-name">${p.service}</td>
+            <td class="version-info">${p.version || '-'}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>` : ''}
+    
+    <div class="result-heading" style="margin-top:20px;">ESTADO DE HERRAMIENTAS</div>
+    <div class="tools-status-grid">
+      ${toolsList.map(([name, info]) => `
+        <div class="tool-card ${info.status}">
+          <div class="tool-card-header">
+            <div class="tool-card-name">${name.toUpperCase()}</div>
+            <div class="tool-card-status ${info.status}">
+              ${info.status === 'running' ? '⟳ CORRIENDO' : 
+                info.status === 'done' ? '✓ LISTO' :
+                info.status === 'pending' ? '○ PENDIENTE' :
+                info.status === 'error' ? '✗ ERROR' :
+                info.status === 'not_found' ? '✗ NO INSTALADO' :
+                info.status === 'skipped' ? '— OMITIDO' :
+                info.status === 'timeout' ? '⚠ TIMEOUT' : info.status}
+            </div>
+          </div>
+          <div class="tool-card-output">
+            ${(info.output || []).slice(-3).join('<br>') || '<span style="color:var(--text-dim)">Sin output aún...</span>'}
+          </div>
+          <div class="progress-bar"><div class="progress-bar-fill"></div></div>
+        </div>
+      `).join('')}
+    </div>
+    
+    ${d.status === 'completed' ? `
+    <div style="margin-top:16px;">
+      <a href="/api/report/${currentScanId}" 
+         style="display:inline-block;padding:10px 24px;border:1px solid var(--accent2);color:var(--accent2);font-family:'Share Tech Mono',monospace;font-size:0.75rem;letter-spacing:2px;text-decoration:none;">
+        ↓ DESCARGAR REPORTE JSON
+      </a>
+    </div>` : ''}
+  `;
+}
+
+function renderToolOutput(content, tool) {
+  const d = currentScanData;
+  const info = d?.tools?.[tool];
+  const output = (info?.output || []).join('\n') || 'Sin output aún...';
+  
+  const colorized = output
+    .replace(/(\d+\/(tcp|udp)\s+open)/g, '<span class="t-open">$1</span>')
+    .replace(/(VULNERABLE|CVE-\d{4}-\d+|CRITICAL|HIGH)/gi, '<span class="t-vuln">$1</span>')
+    .replace(/(ERROR|error)/g, '<span class="t-error">$1</span>')
+    .replace(/^(\+.*)/gm, '<span style="color:var(--warn)">$1</span>');
+  
+  content.innerHTML = `
+    <div class="result-heading">${tool.toUpperCase()} — OUTPUT</div>
+    <div style="margin-bottom:8px;font-size:0.65rem;color:var(--text-dim);">
+      Estado: <span class="tool-card-status ${info?.status}" style="font-size:0.65rem;">${info?.status || 'desconocido'}</span>
+    </div>
+    <div class="terminal">${colorized}</div>
+  `;
+}
+
+function renderWebTab(content) {
+  const d = currentScanData;
+  const niktoOutput = (d?.tools?.nikto?.output || []).join('\n') || 'Nikto no corrió aún.';
+  const gobusterOutput = (d?.tools?.gobuster?.output || []).join('\n') || 'Gobuster no corrió aún.';
+  const whatwebOutput = (d?.tools?.whatweb?.output || []).join('\n') || 'WhatWeb no corrió aún.';
+  
+  content.innerHTML = `
+    <div class="result-heading">NIKTO — Vulnerabilidades Web</div>
+    <div class="terminal" style="max-height:200px;">${niktoOutput.replace(/(OSVDB-\d+|CVE|VULNERABLE)/gi, '<span class="t-vuln">$1</span>')}</div>
+    
+    <div class="result-heading">GOBUSTER — Directorios</div>
+    <div class="terminal" style="max-height:200px;">${gobusterOutput.replace(/(\/\S+)/g, '<span class="t-open">$1</span>')}</div>
+    
+    <div class="result-heading">WHATWEB — Fingerprinting</div>
+    <div class="terminal" style="max-height:150px;">${whatwebOutput}</div>
+  `;
+}
+
+function renderNetworkTab(content) {
+  const d = currentScanData;
+  const smbOutput = (d?.tools?.smbclient?.output || []).join('\n') || 'SMBClient no corrió.';
+  const enumOutput = (d?.tools?.enum4linux?.output || []).join('\n') || 'Enum4linux no corrió.';
+  const dnsOutput = (d?.tools?.dnsenum?.output || []).join('\n') || 'DNSenum no corrió.';
+  
+  content.innerHTML = `
+    <div class="result-heading">SMBCLIENT — Shares</div>
+    <div class="terminal" style="max-height:180px;">${smbOutput}</div>
+    
+    <div class="result-heading">ENUM4LINUX — Enumeración Windows/Samba</div>
+    <div class="terminal" style="max-height:200px;">${enumOutput}</div>
+    
+    <div class="result-heading">DNSENUM — DNS</div>
+    <div class="terminal" style="max-height:150px;">${dnsOutput}</div>
+  `;
+}
+
+function renderToolsTab(content) {
+  content.innerHTML = `
+    <div class="result-heading">VERIFICAR INSTALACIÓN</div>
+    <div id="toolAvailability" style="color:var(--text-dim);font-size:0.75rem;">Cargando...</div>
+  `;
+  checkTools();
+}
+
+async function checkTools() {
+  try {
+    const res = await fetch('/api/check_tools');
+    const data = await res.json();
+    
+    const container = document.getElementById('toolAvailability') || document.getElementById('mainContent');
+    
+    const html = `
+      <div class="tool-availability">
+        ${Object.entries(data).map(([tool, installed]) => `
+          <div class="tool-avail-item">
+            <div class="avail-dot ${installed ? 'installed' : 'missing'}"></div>
+            <span style="color:${installed ? 'var(--text)' : 'var(--text-dim)'}">${tool}</span>
+            ${!installed ? `<span style="color:var(--danger);font-size:0.6rem;margin-left:auto;">✗ FALTA</span>` : `<span style="color:var(--accent2);font-size:0.6rem;margin-left:auto;">✓</span>`}
+          </div>
+        `).join('')}
+      </div>
+      
+      <div class="result-heading" style="margin-top:20px;">INSTALAR FALTANTES</div>
+      <div class="terminal">
+<span class="t-prompt">$</span> <span class="t-cmd">sudo apt update && sudo apt install -y nmap nikto gobuster whatweb smbclient enum4linux dnsenum theharvester hydra</span>
+      </div>
+    `;
+    
+    if (document.getElementById('toolAvailability')) {
+      document.getElementById('toolAvailability').innerHTML = html;
+    } else {
+      document.getElementById('mainContent').innerHTML = `
+        <div class="result-heading">HERRAMIENTAS DEL SISTEMA</div>
+        ${html}
+      `;
+    }
+  } catch(e) {
+    showNotification('Error verificando herramientas', 'error');
+  }
+}
+
+async function updateHistory() {
+  try {
+    const res = await fetch('/api/scans');
+    const scans = await res.json();
+    
+    const container = document.getElementById('scanHistory');
+    if (scans.length === 0) {
+      container.innerHTML = '<div style="color:var(--text-dim);font-size:0.72rem;">Sin escaneos aún.</div>';
+      return;
+    }
+    
+    container.innerHTML = scans.slice(0, 8).map(s => `
+      <div class="scan-history-item ${s.id === currentScanId ? 'active' : ''}" onclick="loadScan('${s.id}')">
+        <div class="scan-history-target">${s.target}</div>
+        <div class="scan-history-meta">
+          <span class="scan-status-badge ${s.status}">${s.status}</span>
+          ${s.start_time ? `<span>${new Date(s.start_time).toLocaleTimeString('es', {hour12:false})}</span>` : ''}
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {}
+}
+
+async function loadScan(scanId) {
+  currentScanId = scanId;
+  const data = await fetchScanData(scanId);
+  if (data) {
+    currentScanData = data;
+    renderCurrentTab();
+    if (data.status !== 'completed') startPolling();
+  }
+}
+
+function showNotification(msg, type = 'info') {
+  const existing = document.querySelector('.notification');
+  if (existing) existing.remove();
+  
+  const notif = document.createElement('div');
+  notif.className = 'notification';
+  notif.style.borderColor = type === 'error' ? 'var(--danger)' : 'var(--accent)';
+  notif.style.color = type === 'error' ? 'var(--danger)' : 'var(--accent)';
+  notif.textContent = msg;
+  document.body.appendChild(notif);
+  
+  setTimeout(() => notif.remove(), 4000);
+}
+
+// Enter to scan
+document.getElementById('targetInput').addEventListener('keypress', e => {
+  if (e.key === 'Enter') startScan();
+});
+
+// Load history on start
+updateHistory();
+</script>
+</body>
+</html>
